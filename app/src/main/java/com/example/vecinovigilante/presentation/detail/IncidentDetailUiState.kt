@@ -1,0 +1,10 @@
+package com.example.vecinovigilante.presentation.detail
+
+import com.example.vecinovigilante.domain.model.IncidentReport
+
+data class IncidentDetailUiState(
+    val incident: IncidentReport? = null,
+    val currentUserId: String = "",
+    val isLoading: Boolean = false,
+    val error: String? = null
+)
