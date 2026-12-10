@@ -1,24 +1,34 @@
 package com.example.vecinovigilante.presentation.newreport
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -26,6 +36,7 @@ fun NewReportScreen(
     viewModel: NewReportViewModel,
     onNavigateBack: () -> Unit
 ) {
+    val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
 
     val categories = listOf("Seguridad", "Alumbrado", "Basura", "Servicios", "Vías")
@@ -38,9 +49,96 @@ fun NewReportScreen(
         }
     }
 
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted: Boolean ->
+        if (isGranted) {
+            try {
+                cameraLauncher.launch(null)
+            } catch (e: Exception) {
+                viewModel.onPermissionError("Error al iniciar la cámara: ${e.message}")
+            }
+        } else {
+            viewModel.onPermissionError("Se requiere permiso de cámara para tomar evidencias.")
+        }
+    }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        val fineGranted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] ?: false
+        val coarseGranted = permissions[Manifest.permission.ACCESS_COARSE_LOCATION] ?: false
+        if (fineGranted || coarseGranted) {
+            viewModel.fetchGpsLocation()
+        } else {
+            viewModel.onPermissionError("Se requiere permiso de ubicación para registrar las coordenadas del reporte.")
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        val hasFine = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val hasCoarse = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+
+        if (hasFine || hasCoarse) {
+            viewModel.fetchGpsLocation()
+        } else {
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+        }
+    }
+
     LaunchedEffect(uiState.isSuccess) {
         if (uiState.isSuccess) {
             onNavigateBack()
+        }
+    }
+
+    fun requestLocationOrFetch() {
+        val hasFine = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val hasCoarse = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+
+        if (hasFine || hasCoarse) {
+            viewModel.fetchGpsLocation()
+        } else {
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+        }
+    }
+
+    fun requestCameraOrLaunch() {
+        val hasCameraPermission = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.CAMERA
+        ) == PackageManager.PERMISSION_GRANTED
+
+        if (hasCameraPermission) {
+            try {
+                cameraLauncher.launch(null)
+            } catch (e: Exception) {
+                viewModel.onPermissionError("Error al abrir la cámara: ${e.message}")
+            }
+        } else {
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
         }
     }
 
@@ -50,7 +148,7 @@ fun NewReportScreen(
                 title = { Text("Crear Nuevo Reporte") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Atrás")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Atrás")
                     }
                 }
             )
@@ -123,24 +221,57 @@ fun NewReportScreen(
                                 style = MaterialTheme.typography.bodyMedium
                             )
                         } else {
-                            Text("No disponible", style = MaterialTheme.typography.bodySmall)
+                            Text("No disponible (Toca GPS para obtener/permitir)", style = MaterialTheme.typography.bodySmall)
                         }
                     }
-                    IconButton(onClick = viewModel::fetchGpsLocation) {
+                    IconButton(onClick = ::requestLocationOrFetch) {
                         Text("GPS")
                     }
                 }
             }
 
             Button(
-                onClick = { cameraLauncher.launch(null) },
+                onClick = ::requestCameraOrLaunch,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Tomar Fotografía (Evidencia)")
             }
 
-            if (uiState.imageBytes != null) {
-                Text("Vista Previa de Evidencia:", style = MaterialTheme.typography.labelMedium)
+            val capturedBitmap = remember(uiState.imageBytes) {
+                uiState.imageBytes?.let { bytes ->
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+                }
+            }
+
+            if (capturedBitmap != null) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Vista Previa de Evidencia:", style = MaterialTheme.typography.labelMedium)
+                        IconButton(onClick = viewModel::onRemoveImage) {
+                            Icon(
+                                Icons.Default.Delete,
+                                contentDescription = "Eliminar fotografía",
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                    Image(
+                        bitmap = capturedBitmap,
+                        contentDescription = "Evidencia de la incidencia",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(200.dp)
+                            .clip(RoundedCornerShape(8.dp)),
+                        contentScale = ContentScale.Crop
+                    )
+                }
             }
 
             if (uiState.error != null) {

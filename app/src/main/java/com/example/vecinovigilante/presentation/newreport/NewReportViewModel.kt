@@ -59,6 +59,14 @@ class NewReportViewModel @Inject constructor(
         }
     }
 
+    fun onRemoveImage() {
+        _uiState.update { it.copy(imageBytes = null) }
+    }
+
+    fun onPermissionError(message: String) {
+        _uiState.update { it.copy(error = message) }
+    }
+
     fun submitReport() {
         val state = _uiState.value
         val lat = state.latitude ?: -12.046374
