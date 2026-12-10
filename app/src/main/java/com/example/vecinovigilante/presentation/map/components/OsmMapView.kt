@@ -1,5 +1,6 @@
 package com.example.vecinovigilante.presentation.map.components
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
@@ -8,10 +9,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.vecinovigilante.domain.model.IncidentReport
 import org.osmdroid.config.Configuration
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
+import java.io.File
 
 @Composable
 fun OsmMapView(
@@ -21,18 +23,39 @@ fun OsmMapView(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+
+    val mapTilerTileSource = remember {
+        XYTileSource(
+            "MapTiler-Streets",
+            1,
+            20,
+            256,
+            ".png?key=6Da2JETjv3rV1czdiPo5",
+            arrayOf("https://api.maptiler.com/maps/streets-v2/256/"),
+            "© MapTiler © OpenStreetMap contributors"
+        )
+    }
+
     val mapView = remember {
-        Configuration.getInstance().userAgentValue = context.packageName
+        val config = Configuration.getInstance()
+        val prefs = context.getSharedPreferences("osmdroid_prefs", Context.MODE_PRIVATE)
+        config.load(context, prefs)
+        config.userAgentValue = "VecinoVigilanteApp/1.0 (contact: support@vecinovigilante.org; Android)"
+        config.osmdroidBasePath = context.cacheDir
+        config.osmdroidTileCache = File(context.cacheDir, "osmdroid/tiles")
+
         MapView(context).apply {
-            setTileSource(TileSourceFactory.MAPNIK)
+            setTileSource(mapTilerTileSource)
             setMultiTouchControls(true)
             controller.setZoom(15.0)
             controller.setCenter(GeoPoint(userLocation.first, userLocation.second))
         }
     }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(mapView) {
+        mapView.onResume()
         onDispose {
+            mapView.onPause()
             mapView.onDetach()
         }
     }
