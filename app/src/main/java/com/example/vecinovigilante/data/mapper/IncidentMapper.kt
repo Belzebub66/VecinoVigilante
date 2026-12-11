@@ -60,7 +60,7 @@ fun IncidentDto.toDomain(): IncidentReport {
 
 fun IncidentReport.toDto(): IncidentDto {
     return IncidentDto(
-        id = if (id.startsWith("local_")) null else id,
+        id = if (id.startsWith("local_") || id.startsWith("incident_")) null else id,
         title = title,
         description = description,
         category = category,

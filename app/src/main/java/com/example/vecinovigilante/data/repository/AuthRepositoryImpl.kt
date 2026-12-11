@@ -13,6 +13,10 @@ class AuthRepositoryImpl(
         return remoteDataSource.currentSessionFlow()
     }
 
+    override fun getCurrentUserSession(): UserSession? {
+        return remoteDataSource.getCurrentUserSession()
+    }
+
     override suspend fun signIn(email: String, password: String): Result<UserSession> {
         return try {
             val session = remoteDataSource.signIn(email, password)

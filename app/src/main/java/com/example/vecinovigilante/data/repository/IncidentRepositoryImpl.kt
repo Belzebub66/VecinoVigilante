@@ -90,26 +90,45 @@ class IncidentRepositoryImpl(
         userId: String
     ): Result<IncidentReport> {
         return try {
-            val remoteList = try { remoteDataSource.getIncidents() } catch (_: Exception) { emptyList() }
-            val dto = remoteList.find { it.id == incidentId }
-            if (dto != null) {
-                val currentVotes = dto.userVotedIds.toMutableList()
-                if (!currentVotes.contains(userId)) {
-                    currentVotes.add(userId)
-                    val updatedDto = dto.copy(
-                        userVotedIds = currentVotes,
-                        upvotesCount = currentVotes.size
-                    )
-                    val saved = remoteDataSource.updateIncident(updatedDto)
-                    val domainReport = saved.toDomain()
-                    incidentDao.insertIncident(domainReport.toEntity(isPendingSync = false))
-                    Result.success(domainReport)
-                } else {
-                    Result.failure(IllegalStateException("El usuario ya votó en este reporte"))
+            val localEntity = incidentDao.getIncidentById(incidentId)
+            var reportToUpdate = localEntity?.toDomain()
+
+            if (reportToUpdate == null) {
+                val remoteDto = try { remoteDataSource.getIncidentById(incidentId) } catch (_: Exception) { null }
+                if (remoteDto != null) {
+                    reportToUpdate = remoteDto.toDomain()
                 }
-            } else {
-                Result.failure(IllegalArgumentException("Incidencia no encontrada"))
             }
+
+            if (reportToUpdate == null) {
+                return Result.failure(IllegalArgumentException("Incidencia no encontrada"))
+            }
+
+            val currentVotes = reportToUpdate.userVotedIds.toMutableList()
+            if (currentVotes.contains(userId)) {
+                return Result.failure(IllegalStateException("El usuario ya votó en este reporte"))
+            }
+
+            currentVotes.add(userId)
+            val updatedReport = reportToUpdate.copy(
+                userVotedIds = currentVotes,
+                upvotesCount = currentVotes.size
+            )
+
+            var isPendingSync = localEntity?.isPendingSync ?: true
+            if (!incidentId.startsWith("local_") && !incidentId.startsWith("incident_")) {
+                try {
+                    val savedDto = remoteDataSource.updateIncident(updatedReport.toDto())
+                    val syncedReport = savedDto.toDomain()
+                    incidentDao.insertIncident(syncedReport.toEntity(isPendingSync = false))
+                    return Result.success(syncedReport)
+                } catch (_: Exception) {
+                    isPendingSync = true
+                }
+            }
+
+            incidentDao.insertIncident(updatedReport.toEntity(isPendingSync = isPendingSync))
+            Result.success(updatedReport)
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -120,15 +139,54 @@ class IncidentRepositoryImpl(
         newStatus: IncidentStatus
     ): Result<IncidentReport> {
         return try {
-            val remoteList = remoteDataSource.getIncidents()
-            val dto = remoteList.find { it.id == incidentId }
-                ?: return Result.failure(IllegalArgumentException("Incidencia no encontrada"))
+            val localEntity = incidentDao.getIncidentById(incidentId)
+            var reportToUpdate = localEntity?.toDomain()
 
-            val updatedDto = dto.copy(status = newStatus.name)
-            val saved = remoteDataSource.updateIncident(updatedDto)
-            val domainReport = saved.toDomain()
-            incidentDao.insertIncident(domainReport.toEntity(isPendingSync = false))
-            Result.success(domainReport)
+            if (reportToUpdate == null) {
+                val remoteDto = try { remoteDataSource.getIncidentById(incidentId) } catch (_: Exception) { null }
+                if (remoteDto != null) {
+                    reportToUpdate = remoteDto.toDomain()
+                }
+            }
+
+            if (reportToUpdate == null) {
+                return Result.failure(IllegalArgumentException("Incidencia no encontrada"))
+            }
+
+            val updatedReport = reportToUpdate.copy(status = newStatus)
+
+            var isPendingSync = localEntity?.isPendingSync ?: true
+            if (!incidentId.startsWith("local_") && !incidentId.startsWith("incident_")) {
+                try {
+                    val savedDto = remoteDataSource.updateIncident(updatedReport.toDto())
+                    val syncedReport = savedDto.toDomain()
+                    incidentDao.insertIncident(syncedReport.toEntity(isPendingSync = false))
+                    return Result.success(syncedReport)
+                } catch (_: Exception) {
+                    isPendingSync = true
+                }
+            }
+
+            incidentDao.insertIncident(updatedReport.toEntity(isPendingSync = isPendingSync))
+            Result.success(updatedReport)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun deleteIncident(incidentId: String): Result<Unit> {
+        return try {
+            incidentDao.deleteIncident(incidentId)
+
+            if (!incidentId.startsWith("local_") && !incidentId.startsWith("incident_")) {
+                try {
+                    remoteDataSource.deleteIncident(incidentId)
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }
+
+            Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
         }

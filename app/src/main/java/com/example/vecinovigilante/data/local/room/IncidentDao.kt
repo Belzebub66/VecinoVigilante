@@ -11,6 +11,9 @@ interface IncidentDao {
     @Query("SELECT * FROM incidents ORDER BY timestamp DESC")
     fun getAllIncidents(): Flow<List<IncidentEntity>>
 
+    @Query("SELECT * FROM incidents WHERE id = :id LIMIT 1")
+    suspend fun getIncidentById(id: String): IncidentEntity?
+
     @Query("SELECT * FROM incidents WHERE isPendingSync = 1")
     suspend fun getPendingSyncIncidents(): List<IncidentEntity>
 

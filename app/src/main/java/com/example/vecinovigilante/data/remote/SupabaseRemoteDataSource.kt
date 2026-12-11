@@ -33,6 +33,16 @@ class SupabaseRemoteDataSource(
         return supabaseClient.auth.currentUserOrNull()?.id ?: "anon_${UUID.randomUUID().toString().take(8)}"
     }
 
+    fun getCurrentUserSession(): UserSession? {
+        val user = supabaseClient.auth.currentUserOrNull() ?: return null
+        return UserSession(
+            id = user.id,
+            email = user.email,
+            isAnonymous = user.email.isNullOrBlank(),
+            accessToken = supabaseClient.auth.currentAccessTokenOrNull()
+        )
+    }
+
     suspend fun signIn(emailStr: String, passStr: String): UserSession {
         supabaseClient.auth.signInWith(Email) {
             email = emailStr
@@ -68,6 +78,14 @@ class SupabaseRemoteDataSource(
         return supabaseClient.postgrest["incidents"].select().decodeList<IncidentDto>()
     }
 
+    suspend fun getIncidentById(id: String): IncidentDto? {
+        return supabaseClient.postgrest["incidents"].select {
+            filter {
+                eq("id", id)
+            }
+        }.decodeList<IncidentDto>().firstOrNull()
+    }
+
     suspend fun insertIncident(dto: IncidentDto): IncidentDto {
         return supabaseClient.postgrest["incidents"].insert(dto) {
             select()
@@ -81,6 +99,14 @@ class SupabaseRemoteDataSource(
             }
             select()
         }.decodeSingle<IncidentDto>()
+    }
+
+    suspend fun deleteIncident(id: String) {
+        supabaseClient.postgrest["incidents"].delete {
+            filter {
+                eq("id", id)
+            }
+        }
     }
 
     suspend fun uploadImageBytes(imageBytes: ByteArray): String {
