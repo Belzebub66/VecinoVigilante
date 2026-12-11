@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.Flow
 
 interface AuthRepository {
     fun getCurrentSession(): Flow<UserSession?>
+    fun getCurrentUserSession(): UserSession?
     suspend fun signIn(email: String, password: String): Result<UserSession>
     suspend fun signUp(email: String, password: String): Result<UserSession>
     suspend fun signInAnonymously(): Result<UserSession>
