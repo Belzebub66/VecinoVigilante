@@ -2,6 +2,7 @@ package com.example.vecinovigilante.presentation.auth
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.vecinovigilante.domain.repository.AuthRepository
 import com.example.vecinovigilante.domain.usecase.SignInAnonymouslyUseCase
 import com.example.vecinovigilante.domain.usecase.SignInUseCase
 import com.example.vecinovigilante.domain.usecase.SignUpUseCase
@@ -17,11 +18,30 @@ import javax.inject.Inject
 class AuthViewModel @Inject constructor(
     private val signInUseCase: SignInUseCase,
     private val signUpUseCase: SignUpUseCase,
-    private val signInAnonymouslyUseCase: SignInAnonymouslyUseCase
+    private val signInAnonymouslyUseCase: SignInAnonymouslyUseCase,
+    private val authRepository: AuthRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AuthUiState())
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
+
+    init {
+        checkExistingSession()
+    }
+
+    private fun checkExistingSession() {
+        val existingSession = authRepository.getCurrentUserSession()
+        if (existingSession != null) {
+            _uiState.update { it.copy(session = existingSession) }
+        }
+        viewModelScope.launch {
+            authRepository.getCurrentSession().collect { session ->
+                if (session != null) {
+                    _uiState.update { it.copy(session = session) }
+                }
+            }
+        }
+    }
 
     fun onEmailChanged(email: String) {
         _uiState.update { it.copy(email = email, error = null) }

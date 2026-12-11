@@ -5,14 +5,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.vecinovigilante.domain.model.IncidentStatus
+import com.example.vecinovigilante.presentation.common.CategoryTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -22,6 +25,9 @@ fun IncidentDetailScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val incident = uiState.incident
+    var showDeleteDialog by remember { mutableStateOf(false) }
+
+    val isAuthor = incident != null && (incident.authorId == uiState.currentUserId)
 
     Scaffold(
         topBar = {
@@ -30,6 +36,17 @@ fun IncidentDetailScreen(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Atrás")
+                    }
+                },
+                actions = {
+                    if (isAuthor) {
+                        IconButton(onClick = { showDeleteDialog = true }) {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = "Eliminar incidencia",
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        }
                     }
                 }
             )
@@ -67,17 +84,28 @@ fun IncidentDetailScreen(
                     style = MaterialTheme.typography.headlineSmall
                 )
 
+                val categoryColor = CategoryTheme.getCategoryColor(incident.category)
+                val statusBg = CategoryTheme.getStatusColor(incident.status)
+                val statusText = CategoryTheme.getStatusContentColor(incident.status)
+                val statusLabel = CategoryTheme.getStatusLabel(incident.status)
+
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     AssistChip(
                         onClick = { },
-                        label = { Text("Categoría: ${incident.category}") }
+                        label = { Text("Categoría: ${incident.category}", color = Color.White) },
+                        colors = AssistChipDefaults.assistChipColors(
+                            containerColor = categoryColor
+                        )
                     )
                     SuggestionChip(
                         onClick = { },
-                        label = { Text("Estado: ${incident.status.name}") }
+                        label = { Text("Estado: $statusLabel", color = statusText) },
+                        colors = SuggestionChipDefaults.suggestionChipColors(
+                            containerColor = statusBg
+                        )
                     )
                 }
 
@@ -132,23 +160,51 @@ fun IncidentDetailScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    OutlinedButton(
+                    Button(
                         onClick = { viewModel.updateStatus(IncidentStatus.PENDING) },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = CategoryTheme.getStatusColor(IncidentStatus.PENDING),
+                            contentColor = CategoryTheme.getStatusContentColor(IncidentStatus.PENDING)
+                        ),
                         modifier = Modifier.weight(1f)
                     ) {
                         Text("Pendiente")
                     }
-                    OutlinedButton(
+                    Button(
                         onClick = { viewModel.updateStatus(IncidentStatus.IN_REVIEW) },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = CategoryTheme.getStatusColor(IncidentStatus.IN_REVIEW),
+                            contentColor = CategoryTheme.getStatusContentColor(IncidentStatus.IN_REVIEW)
+                        ),
                         modifier = Modifier.weight(1f)
                     ) {
                         Text("Revisión")
                     }
-                    OutlinedButton(
+                    Button(
                         onClick = { viewModel.updateStatus(IncidentStatus.RESOLVED) },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = CategoryTheme.getStatusColor(IncidentStatus.RESOLVED),
+                            contentColor = CategoryTheme.getStatusContentColor(IncidentStatus.RESOLVED)
+                        ),
                         modifier = Modifier.weight(1f)
                     ) {
                         Text("Resuelto")
+                    }
+                }
+
+                if (isAuthor) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Button(
+                        onClick = { showDeleteDialog = true },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                            contentColor = MaterialTheme.colorScheme.onErrorContainer
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Delete, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Eliminar esta incidencia")
                     }
                 }
 
@@ -160,6 +216,29 @@ fun IncidentDetailScreen(
                     )
                 }
             }
+        }
+
+        if (showDeleteDialog) {
+            AlertDialog(
+                onDismissRequest = { showDeleteDialog = false },
+                title = { Text("Eliminar incidencia") },
+                text = { Text("¿Estás seguro de que deseas eliminar este reporte? Esta acción borrará la incidencia de forma permanente.") },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showDeleteDialog = false
+                            viewModel.deleteIncident(onNavigateBack)
+                        }
+                    ) {
+                        Text("Eliminar", color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDeleteDialog = false }) {
+                        Text("Cancelar")
+                    }
+                }
+            )
         }
     }
 }

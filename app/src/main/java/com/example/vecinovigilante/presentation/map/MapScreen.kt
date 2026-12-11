@@ -16,9 +16,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.example.vecinovigilante.presentation.common.CategoryTheme
 import com.example.vecinovigilante.presentation.map.components.OsmMapView
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -32,7 +34,7 @@ fun MapScreen(
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
 
-    val categories = listOf("Todas", "Seguridad", "Alumbrado", "Basura", "Servicios", "Vías")
+    val categories = listOf("Todas", "Seguridad", "Alumbrado", "Basura", "Servicios", "Vías", "Otros")
 
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -68,14 +70,59 @@ fun MapScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Alertas Vecinales - Mapa") },
-                actions = {
-                    IconButton(onClick = onNavigateToSettings) {
-                        Icon(Icons.Default.Settings, contentDescription = "Ajustes")
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 3.dp,
+                shadowElevation = 2.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    TopAppBar(
+                        title = { Text("Alertas Vecinales - Mapa") },
+                        actions = {
+                            IconButton(onClick = onNavigateToSettings) {
+                                Icon(Icons.Default.Settings, contentDescription = "Ajustes")
+                            }
+                        }
+                    )
+                    LazyRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(categories) { cat ->
+                            val isSelected = if (cat == "Todas") uiState.selectedCategory == null else uiState.selectedCategory == cat
+                            val chipColor = CategoryTheme.getCategoryColor(if (cat == "Todas") null else cat)
+
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = {
+                                    viewModel.onCategoryFilterSelected(if (cat == "Todas") null else cat)
+                                },
+                                label = {
+                                    Text(
+                                        text = cat,
+                                        color = if (isSelected) Color.White else chipColor
+                                    )
+                                },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = chipColor,
+                                    selectedLabelColor = Color.White,
+                                    containerColor = chipColor.copy(alpha = 0.12f),
+                                    labelColor = chipColor
+                                ),
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = true,
+                                    selected = isSelected,
+                                    borderColor = chipColor,
+                                    selectedBorderColor = chipColor
+                                )
+                            )
+                        }
                     }
                 }
-            )
+            }
         },
         floatingActionButton = {
             FloatingActionButton(onClick = onNavigateToNewReport) {
@@ -83,42 +130,22 @@ fun MapScreen(
             }
         }
     ) { padding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            LazyRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(categories) { cat ->
-                    val isSelected = if (cat == "Todas") uiState.selectedCategory == null else uiState.selectedCategory == cat
-                    FilterChip(
-                        selected = isSelected,
-                        onClick = {
-                            viewModel.onCategoryFilterSelected(if (cat == "Todas") null else cat)
-                        },
-                        label = { Text(cat) }
-                    )
-                }
-            }
+            OsmMapView(
+                userLocation = uiState.userLocation,
+                incidents = uiState.incidents,
+                onIncidentClick = { incident ->
+                    onNavigateToDetail(incident.id)
+                },
+                modifier = Modifier.fillMaxSize()
+            )
 
-            Box(modifier = Modifier.fillMaxSize()) {
-                OsmMapView(
-                    userLocation = uiState.userLocation,
-                    incidents = uiState.incidents,
-                    onIncidentClick = { incident ->
-                        onNavigateToDetail(incident.id)
-                    },
-                    modifier = Modifier.fillMaxSize()
-                )
-
-                if (uiState.isLoading) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                }
+            if (uiState.isLoading) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
         }
     }

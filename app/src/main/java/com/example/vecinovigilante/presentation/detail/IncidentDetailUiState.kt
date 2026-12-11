@@ -6,5 +6,6 @@ data class IncidentDetailUiState(
     val incident: IncidentReport? = null,
     val currentUserId: String = "",
     val isLoading: Boolean = false,
+    val isDeleted: Boolean = false,
     val error: String? = null
 )

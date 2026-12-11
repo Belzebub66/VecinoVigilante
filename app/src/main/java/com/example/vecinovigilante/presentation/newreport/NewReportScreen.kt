@@ -24,11 +24,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.example.vecinovigilante.presentation.common.CategoryTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,7 +41,7 @@ fun NewReportScreen(
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
 
-    val categories = listOf("Seguridad", "Alumbrado", "Basura", "Servicios", "Vías")
+    val categories = listOf("Seguridad", "Alumbrado", "Basura", "Servicios", "Vías", "Otros")
 
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicturePreview()
@@ -184,10 +186,29 @@ fun NewReportScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 categories.take(3).forEach { cat ->
+                    val chipColor = CategoryTheme.getCategoryColor(cat)
+                    val isSelected = uiState.category == cat
                     FilterChip(
-                        selected = uiState.category == cat,
+                        selected = isSelected,
                         onClick = { viewModel.onCategorySelected(cat) },
-                        label = { Text(cat) }
+                        label = {
+                            Text(
+                                text = cat,
+                                color = if (isSelected) Color.White else chipColor
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = chipColor,
+                            selectedLabelColor = Color.White,
+                            containerColor = chipColor.copy(alpha = 0.12f),
+                            labelColor = chipColor
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = isSelected,
+                            borderColor = chipColor,
+                            selectedBorderColor = chipColor
+                        )
                     )
                 }
             }
@@ -196,10 +217,29 @@ fun NewReportScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 categories.drop(3).forEach { cat ->
+                    val chipColor = CategoryTheme.getCategoryColor(cat)
+                    val isSelected = uiState.category == cat
                     FilterChip(
-                        selected = uiState.category == cat,
+                        selected = isSelected,
                         onClick = { viewModel.onCategorySelected(cat) },
-                        label = { Text(cat) }
+                        label = {
+                            Text(
+                                text = cat,
+                                color = if (isSelected) Color.White else chipColor
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = chipColor,
+                            selectedLabelColor = Color.White,
+                            containerColor = chipColor.copy(alpha = 0.12f),
+                            labelColor = chipColor
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = isSelected,
+                            borderColor = chipColor,
+                            selectedBorderColor = chipColor
+                        )
                     )
                 }
             }

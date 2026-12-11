@@ -74,7 +74,12 @@ fun NavGraph(
             val settingsViewModel: SettingsViewModel = hiltViewModel()
             SettingsScreen(
                 viewModel = settingsViewModel,
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToAuth = {
+                    navController.navigate(NavRoutes.Auth.route) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                }
             )
         }
     }

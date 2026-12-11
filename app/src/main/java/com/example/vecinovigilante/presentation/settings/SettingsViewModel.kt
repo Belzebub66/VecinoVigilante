@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.vecinovigilante.domain.usecase.GetUserPreferencesUseCase
 import com.example.vecinovigilante.domain.usecase.SaveUserPreferencesUseCase
+import com.example.vecinovigilante.domain.usecase.SignOutUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,7 +16,8 @@ import javax.inject.Inject
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val getUserPreferencesUseCase: GetUserPreferencesUseCase,
-    private val saveUserPreferencesUseCase: SaveUserPreferencesUseCase
+    private val saveUserPreferencesUseCase: SaveUserPreferencesUseCase,
+    private val signOutUseCase: SignOutUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
@@ -58,6 +60,14 @@ class SettingsViewModel @Inject constructor(
         _uiState.update { it.copy(isDarkMode = enabled) }
         viewModelScope.launch {
             saveUserPreferencesUseCase.setDarkMode(enabled)
+        }
+    }
+
+    fun signOut(onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            signOutUseCase().onSuccess {
+                onSuccess()
+            }
         }
     }
 }

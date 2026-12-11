@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.vecinovigilante.data.remote.SupabaseRemoteDataSource
 import com.example.vecinovigilante.domain.model.IncidentStatus
+import com.example.vecinovigilante.domain.usecase.DeleteIncidentUseCase
 import com.example.vecinovigilante.domain.usecase.GetNearbyIncidentsUseCase
 import com.example.vecinovigilante.domain.usecase.UpdateIncidentStatusUseCase
 import com.example.vecinovigilante.domain.usecase.VoteIncidentUseCase
@@ -22,6 +23,7 @@ class IncidentDetailViewModel @Inject constructor(
     private val getNearbyIncidentsUseCase: GetNearbyIncidentsUseCase,
     private val voteIncidentUseCase: VoteIncidentUseCase,
     private val updateIncidentStatusUseCase: UpdateIncidentStatusUseCase,
+    private val deleteIncidentUseCase: DeleteIncidentUseCase,
     private val remoteDataSource: SupabaseRemoteDataSource
 ) : ViewModel() {
 
@@ -67,6 +69,21 @@ class IncidentDetailViewModel @Inject constructor(
                 }
                 .onFailure { err ->
                     _uiState.update { it.copy(error = err.message) }
+                }
+        }
+    }
+
+    fun deleteIncident(onSuccess: () -> Unit) {
+        val current = _uiState.value.incident ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true) }
+            deleteIncidentUseCase(current.id)
+                .onSuccess {
+                    _uiState.update { it.copy(isLoading = false, isDeleted = true) }
+                    onSuccess()
+                }
+                .onFailure { err ->
+                    _uiState.update { it.copy(isLoading = false, error = err.message) }
                 }
         }
     }
