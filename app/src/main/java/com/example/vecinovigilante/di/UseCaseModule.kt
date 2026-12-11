@@ -32,6 +32,10 @@ object UseCaseModule {
 
     @Provides
     @Singleton
+    fun provideDeleteIncidentUseCase(repository: IncidentRepository) = DeleteIncidentUseCase(repository)
+
+    @Provides
+    @Singleton
     fun provideSignInUseCase(repository: AuthRepository) = SignInUseCase(repository)
 
     @Provides
@@ -41,6 +45,10 @@ object UseCaseModule {
     @Provides
     @Singleton
     fun provideSignUpUseCase(repository: AuthRepository) = SignUpUseCase(repository)
+
+    @Provides
+    @Singleton
+    fun provideSignOutUseCase(repository: AuthRepository) = SignOutUseCase(repository)
 
     @Provides
     @Singleton
