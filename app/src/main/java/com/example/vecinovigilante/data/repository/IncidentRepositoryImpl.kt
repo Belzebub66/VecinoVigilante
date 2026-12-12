@@ -56,7 +56,13 @@ class IncidentRepositoryImpl(
         imageBytes: ByteArray?
     ): Result<IncidentReport> {
         return try {
+            val session = remoteDataSource.getCurrentUserSession()
             val authorId = remoteDataSource.getCurrentUserId()
+            val isAnonymous = session?.isAnonymous == true || session == null || authorId.startsWith("anon_")
+            if (isAnonymous) {
+                return Result.failure(IllegalStateException("Aviso: Los usuarios anónimos no pueden crear nuevas incidencias ni votar en las que creen otros usuarios. Debe de crear sesión para poder participar."))
+            }
+
             var imageUrl: String? = null
 
             if (imageBytes != null && imageBytes.isNotEmpty()) {
@@ -102,6 +108,9 @@ class IncidentRepositoryImpl(
         userId: String
     ): Result<IncidentReport> {
         return try {
+            val session = remoteDataSource.getCurrentUserSession()
+            val isAnonymous = session?.isAnonymous == true || session == null || userId.startsWith("anon_")
+
             val localEntity = incidentDao.getIncidentById(incidentId)
             var reportToUpdate = localEntity?.toDomain()
 
@@ -114,6 +123,10 @@ class IncidentRepositoryImpl(
 
             if (reportToUpdate == null) {
                 return Result.failure(IllegalArgumentException("Incidencia no encontrada"))
+            }
+
+            if (isAnonymous && reportToUpdate.authorId != userId) {
+                return Result.failure(IllegalStateException("Aviso: Los usuarios anónimos no pueden votar en incidencias creadas por otros usuarios. Debe de crear sesión para poder participar."))
             }
 
             val currentVotes = reportToUpdate.userVotedIds.toMutableList()
