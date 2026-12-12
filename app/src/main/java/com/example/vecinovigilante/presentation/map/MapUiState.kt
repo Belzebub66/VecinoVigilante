@@ -10,5 +10,6 @@ data class MapUiState(
     val preferences: UserPreferences = UserPreferences(),
     val selectedCategory: String? = null,
     val searchRadiusKm: Double = 5.0,
+    val mapStyleNumber: Int = 1,
     val error: String? = null
 )

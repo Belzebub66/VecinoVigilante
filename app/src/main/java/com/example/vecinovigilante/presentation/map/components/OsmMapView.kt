@@ -26,19 +26,27 @@ import java.io.File
 fun OsmMapView(
     userLocation: Pair<Double, Double>,
     incidents: List<IncidentReport>,
+    mapStyleNumber: Int = 1,
     onIncidentClick: (IncidentReport) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
 
-    val mapTilerTileSource = remember {
+    val mapTilerTileSource = remember(mapStyleNumber) {
+        val stylePath = when (mapStyleNumber) {
+            2 -> "basic-v2"
+            3 -> "openstreetmap"
+            4 -> "winter-v2"
+            5 -> "topo-v2"
+            else -> "streets-v2"
+        }
         XYTileSource(
-            "MapTiler-Streets",
+            "MapTiler-$stylePath",
             1,
             20,
             256,
             ".png?key=6Da2JETjv3rV1czdiPo5",
-            arrayOf("https://api.maptiler.com/maps/streets-v2/256/"),
+            arrayOf("https://api.maptiler.com/maps/$stylePath/256/"),
             "© MapTiler © OpenStreetMap contributors"
         )
     }
@@ -52,7 +60,6 @@ fun OsmMapView(
         config.osmdroidTileCache = File(context.cacheDir, "osmdroid/tiles")
 
         MapView(context).apply {
-            setTileSource(mapTilerTileSource)
             setMultiTouchControls(true)
             controller.setZoom(15.0)
             controller.setCenter(GeoPoint(userLocation.first, userLocation.second))
@@ -71,6 +78,7 @@ fun OsmMapView(
         factory = { mapView },
         modifier = modifier,
         update = { map ->
+            map.setTileSource(mapTilerTileSource)
             map.overlays.clear()
 
             val userGeo = GeoPoint(userLocation.first, userLocation.second)

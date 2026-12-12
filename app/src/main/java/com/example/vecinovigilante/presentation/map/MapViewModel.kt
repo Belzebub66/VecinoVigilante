@@ -44,7 +44,8 @@ class MapViewModel @Inject constructor(
                     it.copy(
                         preferences = prefs,
                         searchRadiusKm = prefs.searchRadiusKm,
-                        selectedCategory = prefs.selectedCategory
+                        selectedCategory = prefs.selectedCategory,
+                        mapStyleNumber = prefs.mapStyleNumber
                     )
                 }
                 observeIncidents()

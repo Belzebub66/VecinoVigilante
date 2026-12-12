@@ -139,9 +139,17 @@ fun IncidentDetailScreen(
 
                 val hasVoted = incident.userVotedIds.contains(uiState.currentUserId)
 
+                if (uiState.isAnonymous && !isAuthor) {
+                    Text(
+                        text = "Aviso: Los usuarios anónimos no pueden votar en incidencias creadas por otros usuarios. Debe de crear sesión para poder participar.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+
                 Button(
                     onClick = viewModel::vote,
-                    enabled = !hasVoted,
+                    enabled = !hasVoted && (!uiState.isAnonymous || isAuthor),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(Icons.Default.ThumbUp, contentDescription = "Votar")
