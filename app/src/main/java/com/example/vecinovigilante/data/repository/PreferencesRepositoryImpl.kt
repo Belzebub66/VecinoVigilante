@@ -24,4 +24,8 @@ class PreferencesRepositoryImpl(
     override suspend fun saveDarkMode(isDarkMode: Boolean) {
         preferencesDataStore.saveDarkMode(isDarkMode)
     }
+
+    override suspend fun saveMapStyleNumber(mapStyleNumber: Int) {
+        preferencesDataStore.saveMapStyleNumber(mapStyleNumber)
+    }
 }
