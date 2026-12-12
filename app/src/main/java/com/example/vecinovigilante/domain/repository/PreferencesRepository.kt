@@ -8,4 +8,5 @@ interface PreferencesRepository {
     suspend fun saveSearchRadius(radiusKm: Double)
     suspend fun saveSelectedCategory(category: String?)
     suspend fun saveDarkMode(isDarkMode: Boolean)
+    suspend fun saveMapStyleNumber(styleNumber: Int)
 }

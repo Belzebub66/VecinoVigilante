@@ -16,4 +16,8 @@ class SaveUserPreferencesUseCase(
     suspend fun setDarkMode(isDarkMode: Boolean) {
         preferencesRepository.saveDarkMode(isDarkMode)
     }
+
+    suspend fun setMapStyleNumber(styleNumber: Int) {
+        preferencesRepository.saveMapStyleNumber(styleNumber)
+    }
 }
