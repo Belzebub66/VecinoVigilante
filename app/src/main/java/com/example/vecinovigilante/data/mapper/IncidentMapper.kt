@@ -6,13 +6,24 @@ import com.example.vecinovigilante.domain.model.IncidentReport
 import com.example.vecinovigilante.domain.model.IncidentStatus
 import kotlin.math.*
 
+fun parseIncidentStatus(rawStatus: String?): IncidentStatus {
+    if (rawStatus.isNullOrBlank()) return IncidentStatus.PENDING
+    val normalized = rawStatus.trim().uppercase()
+    return when (normalized) {
+        "PENDING", "PENDIENTE" -> IncidentStatus.PENDING
+        "IN_REVIEW", "INREVIEW", "REVISION", "REVISIÓN", "EN_REVISION" -> IncidentStatus.IN_REVIEW
+        "RESOLVED", "RESUELTO" -> IncidentStatus.RESOLVED
+        else -> try { IncidentStatus.valueOf(normalized) } catch (_: Exception) { IncidentStatus.PENDING }
+    }
+}
+
 fun IncidentEntity.toDomain(): IncidentReport {
     return IncidentReport(
         id = id,
         title = title,
         description = description,
         category = category,
-        status = try { IncidentStatus.valueOf(status) } catch (e: Exception) { IncidentStatus.PENDING },
+        status = parseIncidentStatus(status),
         latitude = latitude,
         longitude = longitude,
         imageUrl = imageUrl,
@@ -47,7 +58,7 @@ fun IncidentDto.toDomain(): IncidentReport {
         title = title,
         description = description,
         category = category,
-        status = try { IncidentStatus.valueOf(status) } catch (e: Exception) { IncidentStatus.PENDING },
+        status = parseIncidentStatus(status),
         latitude = latitude,
         longitude = longitude,
         imageUrl = imageUrl,

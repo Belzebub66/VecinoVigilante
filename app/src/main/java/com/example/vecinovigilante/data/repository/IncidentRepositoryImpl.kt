@@ -10,6 +10,8 @@ import com.example.vecinovigilante.domain.model.IncidentReport
 import com.example.vecinovigilante.domain.model.IncidentStatus
 import com.example.vecinovigilante.domain.repository.IncidentRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import java.util.UUID
 
@@ -23,16 +25,26 @@ class IncidentRepositoryImpl(
         longitude: Double,
         radiusKm: Double,
         categoryFilter: String?
-    ): Flow<List<IncidentReport>> {
-        return incidentDao.getAllIncidents().map { entities ->
-            entities.map { it.toDomain() }
-                .filter { incident ->
-                    val distance = calculateDistanceKm(latitude, longitude, incident.latitude, incident.longitude)
-                    val matchRadius = distance <= radiusKm
-                    val matchCategory = categoryFilter.isNullOrBlank() || incident.category.equals(categoryFilter, ignoreCase = true)
-                    matchRadius && matchCategory
-                }
+    ): Flow<List<IncidentReport>> = flow {
+        try {
+            val remoteDtos = remoteDataSource.getIncidents()
+            val remoteEntities = remoteDtos.map { it.toDomain().toEntity(isPendingSync = false) }
+            incidentDao.insertIncidents(remoteEntities)
+        } catch (e: Exception) {
+            e.printStackTrace()
         }
+
+        emitAll(
+            incidentDao.getAllIncidents().map { entities ->
+                entities.map { it.toDomain() }
+                    .filter { incident ->
+                        val distance = calculateDistanceKm(latitude, longitude, incident.latitude, incident.longitude)
+                        val matchRadius = radiusKm <= 0.0 || distance <= radiusKm
+                        val matchCategory = categoryFilter.isNullOrBlank() || incident.category.equals(categoryFilter, ignoreCase = true)
+                        matchRadius && matchCategory
+                    }
+            }
+        )
     }
 
     override suspend fun createReport(
@@ -136,7 +148,8 @@ class IncidentRepositoryImpl(
 
     override suspend fun updateIncidentStatus(
         incidentId: String,
-        newStatus: IncidentStatus
+        newStatus: IncidentStatus,
+        userId: String?
     ): Result<IncidentReport> {
         return try {
             val localEntity = incidentDao.getIncidentById(incidentId)
@@ -151,6 +164,10 @@ class IncidentRepositoryImpl(
 
             if (reportToUpdate == null) {
                 return Result.failure(IllegalArgumentException("Incidencia no encontrada"))
+            }
+
+            if (userId != null && reportToUpdate.authorId != userId) {
+                return Result.failure(IllegalStateException("Solo el usuario que creó esta incidencia puede modificar su estado"))
             }
 
             val updatedReport = reportToUpdate.copy(status = newStatus)

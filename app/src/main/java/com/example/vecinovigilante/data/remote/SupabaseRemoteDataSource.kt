@@ -29,8 +29,15 @@ class SupabaseRemoteDataSource(
         }
     }
 
+    private var cachedAnonUserId: String? = null
+
     fun getCurrentUserId(): String {
-        return supabaseClient.auth.currentUserOrNull()?.id ?: "anon_${UUID.randomUUID().toString().take(8)}"
+        val authUser = supabaseClient.auth.currentUserOrNull()
+        if (authUser != null) return authUser.id
+        if (cachedAnonUserId == null) {
+            cachedAnonUserId = "anon_${UUID.randomUUID().toString().take(8)}"
+        }
+        return cachedAnonUserId!!
     }
 
     fun getCurrentUserSession(): UserSession? {
