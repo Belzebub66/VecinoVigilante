@@ -15,7 +15,7 @@ interface IncidentRepository {
         imageBytes: ByteArray?
     ): Result<IncidentReport>
     suspend fun voteIncident(incidentId: String, userId: String): Result<IncidentReport>
-    suspend fun updateIncidentStatus(incidentId: String, newStatus: IncidentStatus): Result<IncidentReport>
+    suspend fun updateIncidentStatus(incidentId: String, newStatus: IncidentStatus, userId: String? = null): Result<IncidentReport>
     suspend fun deleteIncident(incidentId: String): Result<Unit>
     suspend fun syncPendingReports(): Result<Unit>
 }
