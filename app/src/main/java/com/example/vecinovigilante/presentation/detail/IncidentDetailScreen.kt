@@ -149,50 +149,61 @@ fun IncidentDetailScreen(
                     Text(if (hasVoted) "Ya respaldaste este reporte (${incident.upvotesCount})" else "Respaldar reporte (${incident.upvotesCount} votos)")
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    text = "Cambiar Estado de la Incidencia:",
-                    style = MaterialTheme.typography.titleMedium
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Button(
-                        onClick = { viewModel.updateStatus(IncidentStatus.PENDING) },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = CategoryTheme.getStatusColor(IncidentStatus.PENDING),
-                            contentColor = CategoryTheme.getStatusContentColor(IncidentStatus.PENDING)
-                        ),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text("Pendiente")
-                    }
-                    Button(
-                        onClick = { viewModel.updateStatus(IncidentStatus.IN_REVIEW) },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = CategoryTheme.getStatusColor(IncidentStatus.IN_REVIEW),
-                            contentColor = CategoryTheme.getStatusContentColor(IncidentStatus.IN_REVIEW)
-                        ),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text("Revisión")
-                    }
-                    Button(
-                        onClick = { viewModel.updateStatus(IncidentStatus.RESOLVED) },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = CategoryTheme.getStatusColor(IncidentStatus.RESOLVED),
-                            contentColor = CategoryTheme.getStatusContentColor(IncidentStatus.RESOLVED)
-                        ),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text("Resuelto")
-                    }
-                }
-
                 if (isAuthor) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Cambiar Estado de la Incidencia:",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = { viewModel.updateStatus(IncidentStatus.PENDING) },
+                            colors = if (incident.status == IncidentStatus.PENDING) {
+                                ButtonDefaults.buttonColors(
+                                    containerColor = CategoryTheme.getStatusColor(IncidentStatus.PENDING),
+                                    contentColor = CategoryTheme.getStatusContentColor(IncidentStatus.PENDING)
+                                )
+                            } else {
+                                ButtonDefaults.outlinedButtonColors()
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Pendiente")
+                        }
+                        Button(
+                            onClick = { viewModel.updateStatus(IncidentStatus.IN_REVIEW) },
+                            colors = if (incident.status == IncidentStatus.IN_REVIEW) {
+                                ButtonDefaults.buttonColors(
+                                    containerColor = CategoryTheme.getStatusColor(IncidentStatus.IN_REVIEW),
+                                    contentColor = CategoryTheme.getStatusContentColor(IncidentStatus.IN_REVIEW)
+                                )
+                            } else {
+                                ButtonDefaults.outlinedButtonColors()
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Revisión")
+                        }
+                        Button(
+                            onClick = { viewModel.updateStatus(IncidentStatus.RESOLVED) },
+                            colors = if (incident.status == IncidentStatus.RESOLVED) {
+                                ButtonDefaults.buttonColors(
+                                    containerColor = CategoryTheme.getStatusColor(IncidentStatus.RESOLVED),
+                                    contentColor = CategoryTheme.getStatusContentColor(IncidentStatus.RESOLVED)
+                                )
+                            } else {
+                                ButtonDefaults.outlinedButtonColors()
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Resuelto")
+                        }
+                    }
+
                     Spacer(modifier = Modifier.height(8.dp))
                     Button(
                         onClick = { showDeleteDialog = true },
@@ -206,6 +217,17 @@ fun IncidentDetailScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Eliminar esta incidencia")
                     }
+                } else {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Estado actual: $statusLabel",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        text = "Nota: Solo el usuario que creó esta incidencia puede modificar su estado.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
 
                 if (uiState.error != null) {

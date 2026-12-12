@@ -62,10 +62,11 @@ class IncidentDetailViewModel @Inject constructor(
 
     fun updateStatus(newStatus: IncidentStatus) {
         val current = _uiState.value.incident ?: return
+        val userId = _uiState.value.currentUserId
         viewModelScope.launch {
-            updateIncidentStatusUseCase(current.id, newStatus)
+            updateIncidentStatusUseCase(current.id, newStatus, userId)
                 .onSuccess { updated ->
-                    _uiState.update { it.copy(incident = updated) }
+                    _uiState.update { it.copy(incident = updated, error = null) }
                 }
                 .onFailure { err ->
                     _uiState.update { it.copy(error = err.message) }
