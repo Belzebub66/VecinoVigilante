@@ -106,21 +106,77 @@ fun SettingsScreen(
                 }
             }
 
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = "Diseño de Mapa",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Diseño ${uiState.mapStyleNumber}",
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OutlinedButton(
+                                onClick = { viewModel.onMapStyleNumberChanged(uiState.mapStyleNumber - 1) },
+                                enabled = uiState.mapStyleNumber > 1
+                            ) {
+                                Text("-")
+                            }
+                            OutlinedButton(
+                                onClick = { viewModel.onMapStyleNumberChanged(uiState.mapStyleNumber + 1) },
+                                enabled = uiState.mapStyleNumber < 5
+                            ) {
+                                Text("+")
+                            }
+                        }
+                    }
+                }
+            }
+
             Card(
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer
+                    containerColor = if (uiState.isAnonymous) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.errorContainer
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = "Cuenta y Sesión",
+                        text = if (uiState.isAnonymous) "Cuenta: Modo Invitado (Anónimo)" else "Cuenta y Sesión",
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onErrorContainer
+                        color = if (uiState.isAnonymous) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onErrorContainer
                     )
+
+                    if (uiState.isAnonymous) {
+                        Text(
+                            text = "Aviso: Los usuarios anónimos no pueden crear nuevas incidencias ni votar en las que creen otros usuarios. Debe de crear sesión para poder participar.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer
+                        )
+                    } else {
+                        uiState.session?.email?.let { email ->
+                            Text(
+                                text = "Correo: $email",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        }
+                    }
+
                     Button(
                         onClick = { showSignOutDialog = true },
                         colors = ButtonDefaults.buttonColors(
@@ -131,7 +187,7 @@ fun SettingsScreen(
                     ) {
                         Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Cerrar Sesión")
+                        Text(if (uiState.isAnonymous) "Salir del Modo Invitado" else "Cerrar Sesión")
                     }
                 }
             }

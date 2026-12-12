@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.vecinovigilante.data.location.LocationTracker
+import com.example.vecinovigilante.domain.repository.AuthRepository
 import com.example.vecinovigilante.domain.usecase.CreateReportUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,7 +18,8 @@ import javax.inject.Inject
 @HiltViewModel
 class NewReportViewModel @Inject constructor(
     private val createReportUseCase: CreateReportUseCase,
-    private val locationTracker: LocationTracker
+    private val locationTracker: LocationTracker,
+    private val authRepository: AuthRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(NewReportUiState())
@@ -25,6 +27,13 @@ class NewReportViewModel @Inject constructor(
 
     init {
         fetchGpsLocation()
+        checkAnonymous()
+    }
+
+    private fun checkAnonymous() {
+        val session = authRepository.getCurrentUserSession()
+        val isAnon = session?.isAnonymous == true || session == null
+        _uiState.update { it.copy(isAnonymous = isAnon) }
     }
 
     fun onTitleChanged(title: String) {
@@ -69,6 +78,11 @@ class NewReportViewModel @Inject constructor(
 
     fun submitReport() {
         val state = _uiState.value
+        if (state.isAnonymous) {
+            _uiState.update { it.copy(error = "Aviso: Los usuarios anónimos no pueden crear nuevas incidencias ni votar en las que creen otros usuarios. Debe de crear sesión para poder participar.") }
+            return
+        }
+
         val lat = state.latitude ?: -12.046374
         val lon = state.longitude ?: -77.042793
 

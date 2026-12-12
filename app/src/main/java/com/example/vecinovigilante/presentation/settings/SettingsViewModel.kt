@@ -2,6 +2,7 @@ package com.example.vecinovigilante.presentation.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.vecinovigilante.domain.repository.AuthRepository
 import com.example.vecinovigilante.domain.usecase.GetUserPreferencesUseCase
 import com.example.vecinovigilante.domain.usecase.SaveUserPreferencesUseCase
 import com.example.vecinovigilante.domain.usecase.SignOutUseCase
@@ -17,7 +18,8 @@ import javax.inject.Inject
 class SettingsViewModel @Inject constructor(
     private val getUserPreferencesUseCase: GetUserPreferencesUseCase,
     private val saveUserPreferencesUseCase: SaveUserPreferencesUseCase,
-    private val signOutUseCase: SignOutUseCase
+    private val signOutUseCase: SignOutUseCase,
+    private val authRepository: AuthRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
@@ -25,6 +27,7 @@ class SettingsViewModel @Inject constructor(
 
     init {
         observePreferences()
+        observeSession()
     }
 
     private fun observePreferences() {
@@ -35,7 +38,26 @@ class SettingsViewModel @Inject constructor(
                         preferences = prefs,
                         radiusKm = prefs.searchRadiusKm.toFloat(),
                         selectedCategory = prefs.selectedCategory,
-                        isDarkMode = prefs.isDarkMode
+                        isDarkMode = prefs.isDarkMode,
+                        mapStyleNumber = prefs.mapStyleNumber
+                    )
+                }
+            }
+        }
+    }
+
+    private fun observeSession() {
+        viewModelScope.launch {
+            val existing = authRepository.getCurrentUserSession()
+            val isAnon = existing?.isAnonymous == true || existing == null
+            _uiState.update { it.copy(session = existing, isAnonymous = isAnon) }
+
+            authRepository.getCurrentSession().collect { session ->
+                val isAnonSession = session?.isAnonymous == true || session == null
+                _uiState.update {
+                    it.copy(
+                        session = session,
+                        isAnonymous = isAnonSession
                     )
                 }
             }
@@ -60,6 +82,14 @@ class SettingsViewModel @Inject constructor(
         _uiState.update { it.copy(isDarkMode = enabled) }
         viewModelScope.launch {
             saveUserPreferencesUseCase.setDarkMode(enabled)
+        }
+    }
+
+    fun onMapStyleNumberChanged(styleNumber: Int) {
+        val clamped = styleNumber.coerceIn(1, 5)
+        _uiState.update { it.copy(mapStyleNumber = clamped) }
+        viewModelScope.launch {
+            saveUserPreferencesUseCase.setMapStyleNumber(clamped)
         }
     }
 

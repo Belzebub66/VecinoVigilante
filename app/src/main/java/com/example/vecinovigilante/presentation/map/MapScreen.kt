@@ -138,6 +138,7 @@ fun MapScreen(
             OsmMapView(
                 userLocation = uiState.userLocation,
                 incidents = uiState.incidents,
+                mapStyleNumber = uiState.mapStyleNumber,
                 onIncidentClick = { incident ->
                     onNavigateToDetail(incident.id)
                 },

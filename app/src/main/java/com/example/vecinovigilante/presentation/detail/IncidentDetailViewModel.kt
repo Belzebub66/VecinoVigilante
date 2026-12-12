@@ -34,6 +34,13 @@ class IncidentDetailViewModel @Inject constructor(
 
     init {
         loadDetail()
+        checkAnonymous()
+    }
+
+    private fun checkAnonymous() {
+        val session = remoteDataSource.getCurrentUserSession()
+        val isAnon = session?.isAnonymous == true || session == null || _uiState.value.currentUserId.startsWith("anon_")
+        _uiState.update { it.copy(isAnonymous = isAnon) }
     }
 
     fun loadDetail() {
@@ -49,6 +56,11 @@ class IncidentDetailViewModel @Inject constructor(
     fun vote() {
         val current = _uiState.value.incident ?: return
         val userId = _uiState.value.currentUserId
+        val isAnon = _uiState.value.isAnonymous
+        if (isAnon && current.authorId != userId) {
+            _uiState.update { it.copy(error = "Aviso: Los usuarios anónimos no pueden votar en incidencias creadas por otros usuarios. Debe de crear sesión para poder participar.") }
+            return
+        }
         viewModelScope.launch {
             voteIncidentUseCase(current.id, userId)
                 .onSuccess { updated ->

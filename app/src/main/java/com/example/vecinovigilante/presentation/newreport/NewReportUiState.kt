@@ -10,5 +10,6 @@ data class NewReportUiState(
     val isLoadingLocation: Boolean = false,
     val isSubmitting: Boolean = false,
     val isSuccess: Boolean = false,
+    val isAnonymous: Boolean = false,
     val error: String? = null
 )
